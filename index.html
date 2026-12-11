@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Спортивный мониторинг функциональных проб</title>
+<style>
+  :root {
+    --bg: #f4f7f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --primary: #0284c7;
+    --primary-hover: #0369a1;
+    --border: #e2e8f0;
+    --good: #16a34a;
+    --warn: #d97706;
+    --bad: #dc2626;
+    --info-bg: #f0f9ff;
+    --info-border: #bae6fd;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 14px; line-height: 1.5; }
+  .container { max-width: 820px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 16px; }
+  header h1 { margin: 0 0 6px; font-size: 1.48rem; color: #0f172a; }
+  header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+  .top-nav { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .nav-pill {
+    background: #fff; border: 1.5px solid var(--border); color: var(--text);
+    padding: 8px 15px; border-radius: 999px; font-weight: 700; font-size: 0.88rem;
+    cursor: pointer; transition: 0.15s;
+  }
+  .nav-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); }
+  h2 { margin: 0 0 14px; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  .form-group { margin-bottom: 14px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.92rem; }
+  select, input, textarea {
+    width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 1rem; background: #fff; color: var(--text); transition: border-color 0.2s;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+  .sport-purpose {
+    background: var(--info-bg); border: 1px solid var(--info-border); border-left: 4px solid var(--primary);
+    padding: 11px 14px; border-radius: 8px; font-size: 0.9rem; color: #0c4a6e; margin-bottom: 12px;
+  }
+  .sport-purpose strong { display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary); margin-bottom: 3px; }
+
+  .desc-box { background: #f8fafc; border-left: 4px solid #64748b; padding: 11px 14px; border-radius: 8px; font-size: 0.9rem; color: #334155; margin-bottom: 14px; }
+
+  .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .inputs-grid { grid-template-columns: 1fr; } }
+
+  .pulse-row { display: flex; gap: 6px; align-items: center; }
+  .pulse-row input { flex: 1; }
+  .btn-mini {
+    background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; border-radius: 8px;
+    padding: 10px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .btn-mini.running { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+
+  .btn {
+    background: var(--primary); color: #fff; border: none; padding: 12px 18px; border-radius: 10px;
+    font-size: 1rem; font-weight: 700; cursor: pointer; width: 100%; transition: background 0.2s;
+  }
+  .btn:hover { background: var(--primary-hover); }
+  .btn-secondary { background: #e2e8f0; color: #334155; }
+  .btn-secondary:hover { background: #cbd5e1; }
+  .btn-danger { background: #fee2e2; color: var(--bad); width: auto; padding: 6px 12px; font-size: 0.85rem; }
+  .btn-sm { width: auto; padding: 8px 14px; font-size: 0.88rem; }
+
+  /* Пошаговый мастер выполнения пробы */
+  .wizard-card {
+    background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 14px; padding: 14px;
+    margin-bottom: 16px; transition: border-color 0.2s, background 0.2s;
+  }
+  .wizard-card.phase-rest { background: #f0f9ff; border-color: #38bdf8; }
+  .wizard-card.phase-work { background: #fefce8; border-color: var(--warn); }
+  .wizard-card.phase-pulse { background: #fef2f2; border-color: var(--bad); }
+  .wizard-card.phase-hold { background: #f0fdf4; border-color: var(--good); }
+
+  .wiz-steps-bar { display: flex; gap: 4px; margin-bottom: 10px; }
+  .wiz-step-dot { flex: 1; height: 6px; border-radius: 4px; background: #cbd5e1; transition: 0.2s; }
+  .wiz-step-dot.done { background: var(--good); }
+  .wiz-step-dot.active { background: var(--primary); }
+
+  .wiz-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .wiz-step-tag { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary); }
+  .wiz-phase-pill { font-size: 0.75rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+  .phase-rest .wiz-phase-pill { background: #bae6fd; color: #0369a1; }
+  .phase-work .wiz-phase-pill { background: #fde68a; color: #92400e; }
+  .phase-pulse .wiz-phase-pill { background: #fecaca; color: #991b1b; }
+  .phase-hold .wiz-phase-pill { background: #bbf7d0; color: #166534; }
+
+  .wiz-title { font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+  .wiz-instr { font-size: 0.88rem; color: #334155; margin-bottom: 10px; }
+
+  .wiz-tap-area {
+    background: #fff; border: 1.5px dashed #94a3b8; border-radius: 12px; padding: 14px;
+    text-align: center; cursor: pointer; user-select: none; transition: 0.1s;
+  }
+  .wiz-tap-area:active { transform: scale(0.99); }
+  .wiz-time { font-size: 2.4rem; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .wiz-sub { font-size: 0.9rem; font-weight: 700; color: #334155; margin-top: 6px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .metro-dot { width: 12px; height: 12px; border-radius: 50%; background: #94a3b8; display: inline-block; transition: 0.06s; }
+  .metro-dot.pulse { background: var(--warn); transform: scale(1.45); box-shadow: 0 0 8px var(--warn); }
+  .wiz-hint { font-size: 0.8rem; color: var(--muted); margin-top: 5px; font-weight: 600; }
+
+  .wiz-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .wiz-actions button { flex: 1; min-width: 110px; padding: 9px 10px; font-size: 0.85rem; }
+
+  /* Теппинг-тест и реакция */
+  .tapping-box { text-align: center; margin-bottom: 14px; }
+  .tap-pad {
+    background: #f0fdf4; border: 2.5px solid #22c55e; border-radius: 14px; padding: 34px 16px;
+    font-size: 1.15rem; font-weight: 800; color: #15803d; cursor: pointer; user-select: none;
+    margin: 10px 0; transition: transform 0.05s, background 0.15s;
+  }
+  .tap-pad:active { transform: scale(0.98); background: #dcfce7; }
+  .tap-pad.finished { background: #f8fafc; border-color: #94a3b8; color: #475569; cursor: default; }
+  .tap-stats { display: flex; justify-content: space-between; font-size: 0.92rem; color: #334155; font-weight: 700; }
+
+  .react-pad {
+    background: #f8fafc; border: 2.5px solid #cbd5e1; border-radius: 14px; padding: 38px 16px;
+    font-size: 1.15rem; font-weight: 800; color: #334155; cursor: pointer; user-select: none;
+    margin: 10px 0; text-align: center;
+  }
+  .react-pad.wait { background: #fef2f2; border-color: var(--bad); color: var(--bad); }
+  .react-pad.go { background: #f0fdf4; border-color: var(--good); color: var(--good); }
+
+  /* Результат */
+  .result-card { border-left: 5px solid var(--primary); background: #f8fafc; padding: 15px; border-radius: 10px; }
+  .result-val { font-size: 1.4rem; font-weight: 800; margin-bottom: 6px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; margin-bottom: 10px; }
+  .badge-good { background: #dcfce7; color: var(--good); }
+  .badge-warn { background: #fef3c7; color: var(--warn); }
+  .badge-bad { background: #fee2e2; color: var(--bad); }
+  .rec-text { font-size: 0.94rem; color: #1e293b; }
+
+  /* База тестов */
+  .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+  .chip {
+    background: #f1f5f9; border: 1px solid var(--border); color: #334155;
+    padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--primary); color: var(--primary); }
+  .db-cat-title { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary); font-weight: 800; margin: 16px 0 8px; }
+  .db-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: #fff;
+  }
+  .db-item-title { font-weight: 700; font-size: 0.96rem; color: #0f172a; }
+  .db-item-desc { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; transition: .2s; border-radius: 26px; }
+  .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; transition: .2s; border-radius: 50%; }
+  input:checked + .slider { background: var(--good); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  /* Таблица и график */
+  .chart-wrap { width: 100%; height: 210px; margin-bottom: 14px; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { padding: 9px 7px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 700; font-size: 0.82rem; }
+  .actions-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hidden { display: none !important; }
+  .disclaimer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 22px; padding-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Мониторинг функциональных проб</h1>
+    <p>Пошаговые протоколы, спортивная аналитика и база тестов</p>
+    <div class="top-nav">
+      <button type="button" class="nav-pill active" id="nav-measure" onclick="switchTab('measure')">⏱ Провести пробу</button>
+      <button type="button" class="nav-pill" id="nav-db" onclick="switchTab('db')">⚙️ База тестов (<span id="active-count">12</span>)</button>
+      <button type="button" class="nav-pill" id="nav-history" onclick="switchTab('history')">📈 Дневник (<span id="hist-count">0</span>)</button>
+    </div>
+  </header>
+
+  <!-- ЭКРАН 1: ПРОВЕДЕНИЕ ПРОБЫ -->
+  <div id="tab-measure">
+    <div class="card">
+      <h2>Новое измерение</h2>
+      <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.9rem;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="color:var(--muted); font-weight:600;">Пол:</span>
+          <select id="profGender" onchange="saveProfile()" style="width:auto; padding:6px 10px; font-size:0.9rem;">
+            <option value="m">Мужской</option>
+            <option value="f">Женский</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="color:var(--muted); font-weight:600;">Возраст:</span>
+          <input type="number" id="profAge" value="25" min="10" max="90" onchange="saveProfile()" style="width:68px; padding:6px 8px; font-size:0.9rem; text-align:center;">
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="color:var(--muted); font-weight:600;">Уровень:</span>
+          <select id="profLevel" onchange="saveProfile()" style="width:auto; padding:6px 10px; font-size:0.9rem;">
+            <option value="beginner">Начинающий</option>
+            <option value="amateur">Любитель</option>
+            <option value="athlete" selected>Спортсмен</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="testSelect">Выберите функциональную пробу</label>
+        <select id="testSelect" onchange="onTestChange()"></select>
+      </div>
+
+      <div id="sportPurpose" class="sport-purpose"></div>
+      <div id="testDesc" class="desc-box"></div>
+
+      <!-- ПОШАГОВЫЙ МАСТЕР ВЫПОЛНЕНИЯ ПРОБЫ -->
+      <div id="wizardBox" class="wizard-card phase-rest">
+        <div class="wiz-steps-bar" id="wizStepsBar"></div>
+        <div class="wiz-header">
+          <span class="wiz-step-tag" id="wizStepTag">ШАГ 1 ИЗ 1</span>
+          <span class="wiz-phase-pill" id="wizPhasePill">ПОДГОТОВКА</span>
+        </div>
+        <div class="wiz-title" id="wizTitle">Подготовка к тесту</div>
+        <div class="wiz-instr" id="wizInstr">Нажмите на окошко ниже для запуска этапа.</div>
+
+        <div class="wiz-tap-area" id="wizTapArea" onclick="toggleWizardTimer()">
+          <div class="wiz-time" id="wizTime">00:00.0</div>
+          <div class="wiz-sub" id="wizSub">
+            <span class="metro-dot" id="metroDot"></span>
+            <span id="wizSubText">Готовность к старту</span>
+          </div>
+          <div class="wiz-hint" id="wizHint">Нажмите на окошко, чтобы запустить</div>
+        </div>
+
+        <div class="wiz-actions">
+          <button type="button" class="btn btn-secondary" onclick="resetCurrentStep()">Сбросить этап</button>
+          <button type="button" class="btn btn-secondary" id="btnNextStep" onclick="nextWizardStep()">Следующий шаг →</button>
+          <button type="button" class="btn btn-secondary" onclick="resetWizardAll()">В начало (Шаг 1)</button>
+        </div>
+      </div>
+
+      <!-- ТЕППИНГ-ТЕСТ -->
+      <div id="tappingArea" class="tapping-box hidden">
+        <div class="tap-stats">
+          <span>Осталось: <strong id="tapTime">30.0 с</strong></span>
+          <span>Нажатий: <strong id="tapCount">0</strong></span>
+        </div>
+        <div id="tapPad" class="tap-pad" onclick="handleTap()">НАЖМИТЕ ДЛЯ СТАРТА (30 СЕК)</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetTapping()">Сбросить теппинг-тест</button>
+      </div>
+
+      <!-- ТЕСТ РЕАКЦИИ -->
+      <div id="reactionArea" class="hidden" style="margin-bottom:14px;">
+        <div class="tap-stats">
+          <span>Попытка: <strong id="reactStep">0 / 5</strong></span>
+          <span>Среднее: <strong id="reactAvg">— мс</strong></span>
+        </div>
+        <div id="reactPad" class="react-pad" onclick="handleReact()">НАЖМИТЕ ДЛЯ СТАРТА ПОПЫТКИ</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="reactHist" style="font-size:0.84rem; color:var(--muted);">Попытки: —</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="resetReact()">Сбросить серию</button>
+        </div>
+      </div>
+
+      <div id="inputsContainer" class="inputs-grid"></div>
+
+      <div style="margin-top: 16px;">
+        <button type="button" class="btn" onclick="calculateAndSave()">Рассчитать и сохранить в дневник</button>
+      </div>
+    </div>
+
+    <!-- КАРТОЧКА РЕЗУЛЬТАТА -->
+    <div id="resultSection" class="card hidden">
+      <h2>Результат и спортивные рекомендации</h2>
+      <div id="resultBox" class="result-card"></div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: БАЗА ТЕСТОВ -->
+  <div id="tab-db" class="hidden">
+    <div class="card">
+      <h2>
+        <span>База функциональных проб</span>
+        <button type="button" class="btn btn-sm" onclick="toggleCustomForm()">+ Своя проба</button>
+      </h2>
+
+      <!-- КОНСТРУКТОР СВОЕЙ ПРОБЫ -->
+      <div id="customFormBox" class="hidden" style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px;">
+        <h3 style="margin:0 0 10px; font-size:1rem;">Добавить пользовательскую пробу</h3>
+        <div class="form-group">
+          <label>Название пробы</label>
+          <input type="text" id="custName" placeholder="Например: Проба с задержкой на ходьбе">
+        </div>
+        <div class="inputs-grid">
+          <div class="form-group">
+            <label>Категория</label>
+            <select id="custCat">
+              <option value="cardio">Сердечно-сосудистая система</option>
+              <option value="resp">Дыхательная система</option>
+              <option value="cns">Нервная система и координация</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Единица измерения результата</label>
+            <input type="text" id="custUnit" placeholder="сек, уд/мин, баллы">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Зачем в спорте</label>
+          <input type="text" id="custPurpose" placeholder="Для чего применяется в тренировках...">
+        </div>
+        <div class="form-group">
+          <label>Методика выполнения</label>
+          <textarea id="custDesc" rows="2" placeholder="Краткая инструкция по проведению..."></textarea>
+        </div>
+        <div class="actions-bar">
+          <button type="button" class="btn btn-sm" onclick="addCustomTest()">Сохранить пробу в базу</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleCustomForm()">Отмена</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:8px;">
+        <input type="text" id="dbSearch" placeholder="🔍 Поиск по названию или описанию..." oninput="renderDbList()">
+      </div>
+
+      <div class="filter-chips">
+        <button type="button" class="chip" onclick="setDbFilter('all')">Все категории</button>
+        <button type="button" class="chip" onclick="setDbFilter('cardio')">Кардио</button>
+        <button type="button" class="chip" onclick="setDbFilter('resp')">Дыхание</button>
+        <button type="button" class="chip" onclick="setDbFilter('cns')">Нервная система</button>
+        <button type="button" class="chip" style="color:var(--good);" onclick="toggleAllTests(true)">Включить все</button>
+        <button type="button" class="chip" style="color:var(--bad);" onclick="toggleAllTests(false)">Скрыть все</button>
+      </div>
+
+      <div id="dbListContainer"></div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3: ДНЕВНИК И ДИНАМИКА -->
+  <div id="tab-history" class="hidden">
+    <div class="card">
+      <h2>
+        <span>Динамика и журнал измерений</span>
+        <div class="actions-bar">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="exportCSV()">Экспорт CSV</button>
+          <button type="button" class="btn btn-danger" onclick="clearHistory()">Очистить</button>
+        </div>
+      </h2>
+
+      <div class="form-group">
+        <label for="chartTestSelect">График динамики по пробе:</label>
+        <select id="chartTestSelect" onchange="drawChart()"></select>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата и время</th>
+              <th>Проба</th>
+              <th>Результат</th>
+              <th>Оценка</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    Инструмент предназначен для спортивного самоконтроля и педагогических наблюдений. Не является медицинским изделием и не заменяет консультацию спортивного врача.
+  </div>
+</div>
+<script>
+const BUILTIN_TESTS = [
+  {
+    id: 'martine',
+    cat: 'cardio',
+    name: '1. Проба Мартине-Кушелевского (20 приседаний)',
+    short: 'Проба Мартине (20 приседаний)',
+    purpose: 'Экспресс-оценка типа реакции сердца на стандартную скоростно-силовую нагрузку и выявление срыва адаптации (избыточный пульс или затянутое восстановление).',
+    desc: 'Отдохните сидя 5 мин, измерьте пульс за 10 с (P0), выполните 20 глубоких приседаний за 30 с, затем измерьте пульс за первые 10 с 1-й (P1), 2-й (P2) и 3-й (P3) минут восстановления.',
+    unit: '% прироста',
+    steps: [
+      { type: 'rest', title: 'Этап 1: Предварительный отдых сидя', instr: 'Сядьте спокойно и расслабьтесь в течение 5 минут (можно нажать «Следующий шаг →», если уже отдохнули).', duration: 300 },
+      { type: 'pulse', title: 'Этап 2: Исходный пульс в покое (P0)', instr: 'Посчитайте число ударов пульса за 10 секунд и впишите в поле P0.', duration: 10 },
+      { type: 'work', title: 'Этап 3: 20 приседаний за 30 секунд', instr: 'Выполняйте 20 глубоких приседаний под ритм метронома (80 уд/мин — один цикл «вниз-вверх» за 1.5 с).', duration: 30, bpm: 80, reps: 20, mode: 'squat' },
+      { type: 'pulse', title: 'Этап 4: Пульс на 1-й минуте (P1)', instr: 'Сразу сядьте и посчитайте пульс за первые 10 секунд 1-й минуты восстановления.', duration: 10 },
+      { type: 'rest', title: 'Этап 5: Отдых до 2-й минуты (50 сек)', instr: 'Спокойно сидите до начала 2-й минуты восстановления.', duration: 50 },
+      { type: 'pulse', title: 'Этап 6: Пульс на 2-й минуте (P2)', instr: 'Посчитайте пульс за первые 10 секунд 2-й минуты восстановления.', duration: 10 },
+      { type: 'rest', title: 'Этап 7: Отдых до 3-й минуты (50 сек)', instr: 'Спокойно сидите до начала 3-й минуты восстановления.', duration: 50 },
+      { type: 'pulse', title: 'Этап 8: Пульс на 3-й минуте (P3)', instr: 'Посчитайте пульс за первые 10 секунд 3-й минуты восстановления.', duration: 10 }
+    ],
+    inputs: [
+      { id: 'p0', label: 'P0: пульс в покое за 10 с (уд.)', placeholder: '12', timerSec: 10 },
+      { id: 'p1', label: 'P1: 1-я мин отдыха за 10 с (уд.)', placeholder: '19', timerSec: 10 },
+      { id: 'p2', label: 'P2: 2-я мин отдыха за 10 с (уд.)', placeholder: '14', timerSec: 10 },
+      { id: 'p3', label: 'P3: 3-я мин отдыха за 10 с (уд.)', placeholder: '12', timerSec: 10 }
+    ],
+    calc: (v) => {
+      const inc = Math.round(((v.p1 - v.p0) / v.p0) * 100);
+      const diff3 = v.p3 - v.p0;
+      const valStr = `+${inc}% (ЧСС: ${v.p0*6} → ${v.p1*6} → ${v.p3*6} уд/мин)`;
+      if (inc >= 50 && inc <= 85 && diff3 <= 1) {
+        return { num: inc, text: valStr, status: 'good', badge: 'Нормотоническая реакция (Отлично)', rec: 'Адекватная реакция сердца и быстрое восстановление к 3-й минуте. Организм готов к плановой тренировке.' };
+      } else if (inc > 85 || diff3 >= 2) {
+        return { num: inc, text: valStr, status: 'warn', badge: 'Гиперреакция / замедленное восстановление', rec: 'Избыточный прирост ЧСС или пульс не вернулся к исходному за 3 минуты — признак недовосстановления. Увеличьте разминку и снизьте интенсивность.' };
+      } else {
+        return { num: inc, text: valStr, status: 'warn', badge: 'Гипотоническая реакция (< 50%)', rec: 'Слабый прирост ЧСС на стандартную нагрузку (бывает при утомлении или детренированности). Проконтролируйте самочувствие и АД.' };
+      }
+    }
+  },
+  {
+    id: 'ruffier',
+    cat: 'cardio',
+    name: '2. Проба Руфье (индекс работоспособности сердца)',
+    short: 'Проба Руфье',
+    purpose: 'Оценка адаптации сердечно-сосудистой системы к дозированной нагрузке и скорости восстановления пульса за 1 минуту.',
+    desc: 'Отдохните лёжа/сидя 5 мин, измерьте пульс за 15 с (P1), выполните 30 глубоких приседаний за 45 с, сразу измерьте пульс за первые 15 с (P2) и за последние 15 с первой минуты отдыха (P3).',
+    unit: 'индекс',
+    steps: [
+      { type: 'rest', title: 'Этап 1: Покой перед пробой (5 мин)', instr: 'Полежите или посидите спокойно 5 минут для стабилизации пульса.', duration: 300 },
+      { type: 'pulse', title: 'Этап 2: Пульс в покое P1 (15 сек)', instr: 'Посчитайте пульс за 15 секунд и запишите в поле P1.', duration: 15 },
+      { type: 'work', title: 'Этап 3: 30 приседаний за 45 секунд', instr: 'Выполните 30 глубоких приседаний под ритм метронома (80 уд/мин).', duration: 45, bpm: 80, reps: 30, mode: 'squat' },
+      { type: 'pulse', title: 'Этап 4: Пульс сразу после нагрузки P2 (15 сек)', instr: 'Сразу сядьте и посчитайте пульс за первые 15 секунд отдыха (P2).', duration: 15 },
+      { type: 'rest', title: 'Этап 5: Пауза отдыха (30 сек)', instr: 'Отдыхайте сидя с 15-й по 45-ю секунду после нагрузки.', duration: 30 },
+      { type: 'pulse', title: 'Этап 6: Пульс в конце 1-й минуты P3 (15 сек)', instr: 'Посчитайте пульс за последние 15 секунд первой минуты восстановления (P3).', duration: 15 }
+    ],
+    inputs: [
+      { id: 'p1', label: 'P1: пульс в покое за 15 с (уд.)', placeholder: '16', timerSec: 15 },
+      { id: 'p2', label: 'P2: пульс сразу после за 15 с (уд.)', placeholder: '28', timerSec: 15 },
+      { id: 'p3', label: 'P3: пульс в конце 1-й мин за 15 с (уд.)', placeholder: '19', timerSec: 15 }
+    ],
+    calc: (v) => {
+      const idx = +((4 * (v.p1 + v.p2 + v.p3) - 200) / 10).toFixed(1);
+      if (idx <= 3) return { num: idx, text: `${idx} (Отличная работоспособность)`, status: 'good', badge: 'Отлично (≤ 3.0)', rec: 'Высокая тренированность сердца и быстрое восстановление. Разрешены интенсивные нагрузки.' };
+      if (idx <= 6) return { num: idx, text: `${idx} (Хорошая работоспособность)`, status: 'good', badge: 'Хорошо (3.1–6.0)', rec: 'Хорошая адаптация сердечно-сосудистой системы. Можно работать по основному плану.' };
+      if (idx <= 10) return { num: idx, text: `${idx} (Удовлетворительно)`, status: 'warn', badge: 'Средне (6.1–10.0)', rec: 'Умеренная готовность. Сделайте акцент на аэробную базу и полноценный сон.' };
+      return { num: idx, text: `${idx} (Низкая работоспособность)`, status: 'bad', badge: 'Слабо (> 10.0)', rec: 'Признак переутомления или слабой аэробной подготовки. Рекомендуется восстановительная тренировка.' };
+    }
+  },
+  {
+    id: 'harvard',
+    cat: 'cardio',
+    name: '3. Гарвардский степ-тест (ИГСТ)',
+    short: 'Гарвардский степ-тест',
+    purpose: 'Оценка общей аэробной работоспособности и скорости ликвидации кислородного долга после субмаксимальной нагрузки на сборах и в межсезонье.',
+    desc: 'Восхождение на ступеньку (50 см — муж., 43 см — жен.) в темпе 30 циклов/мин (метроном 120 уд/мин) 5 минут (300 с). После окончания подсчитайте пульс за 30 с на 2-й, 3-й и 4-й минутах отдыха.',
+    unit: 'ИГСТ',
+    steps: [
+      { type: 'work', title: 'Этап 1: Восхождение на ступеньку (5 минут)', instr: 'Поднимайтесь на ступень на 4 счёта («раз-два-три-четыре») под метроном 120 уд/мин в течение 300 секунд.', duration: 300, bpm: 120, reps: 150, mode: 'step', targetInput: 't' },
+      { type: 'rest', title: 'Этап 2: Отдых 1 минута перед замером P1', instr: 'Сядьте и спокойно отдохните 60 секунд до начала замера P1.', duration: 60 },
+      { type: 'pulse', title: 'Этап 3: Пульс P1 (с 1:00 по 1:30 отдыха)', instr: 'Посчитайте число ударов пульса за 30 секунд (P1).', duration: 30 },
+      { type: 'rest', title: 'Этап 4: Отдых 30 секунд перед замером P2', instr: 'Отдохните 30 секунд (с 1:30 по 2:00 отдыха).', duration: 30 },
+      { type: 'pulse', title: 'Этап 5: Пульс P2 (с 2:00 по 2:30 отдыха)', instr: 'Посчитайте число ударов пульса за 30 секунд (P2).', duration: 30 },
+      { type: 'rest', title: 'Этап 6: Отдых 30 секунд перед замером P3', instr: 'Отдохните 30 секунд (с 2:30 по 3:00 отдыха).', duration: 30 },
+      { type: 'pulse', title: 'Этап 7: Пульс P3 (с 3:00 по 3:30 отдыха)', instr: 'Посчитайте число ударов пульса за 30 секунд (P3).', duration: 30 }
+    ],
+    inputs: [
+      { id: 't', label: 'Время восхождения (сек, макс. 300)', placeholder: '300', defVal: '300' },
+      { id: 'p1', label: 'P1: с 1:00 по 1:30 за 30 с (уд.)', placeholder: '58', timerSec: 30 },
+      { id: 'p2', label: 'P2: с 2:00 по 2:30 за 30 с (уд.)', placeholder: '52', timerSec: 30 },
+      { id: 'p3', label: 'P3: с 3:00 по 3:30 за 30 с (уд.)', placeholder: '48', timerSec: 30 }
+    ],
+    calc: (v) => {
+      const igst = +((v.t * 100) / (2 * (v.p1 + v.p2 + v.p3))).toFixed(1);
+      if (igst >= 90) return { num: igst, text: `ИГСТ = ${igst} (Отлично)`, status: 'good', badge: 'Отлично (≥ 90)', rec: 'Высочайшая аэробная работоспособность и быстрое восстановление сердца.' };
+      if (igst >= 80) return { num: igst, text: `ИГСТ = ${igst} (Хорошо)`, status: 'good', badge: 'Хорошо (80–89.9)', rec: 'Хорошая физическая готовность, можно планово развивать выносливость.' };
+      if (igst >= 65) return { num: igst, text: `ИГСТ = ${igst} (Выше среднего)`, status: 'warn', badge: 'Выше среднего (65–79.9)', rec: 'Удовлетворительная база. Добавьте длительные кроссы/вело в аэробной зоне (пульс 130–145).' };
+      return { num: igst, text: `ИГСТ = ${igst} (Ниже среднего)`, status: 'bad', badge: 'Ниже среднего (< 65)', rec: 'Низкая аэробная выносливость или недовосстановление. Избегайте высоких анаэробных нагрузок.' };
+    }
+  },
+  {
+    id: 'ortho',
+    cat: 'cardio',
+    name: '4. Ортостатическая проба',
+    short: 'Ортостатическая проба',
+    purpose: 'Главный утренний инструмент контроля баланса вегетативной нервной системы (симпатика/парасимпатика) для раннего выявления перетренированности.',
+    desc: 'Проводится утром. Полежите спокойно 5 минут, измерьте ЧСС лёжа за 1 мин (или 15 с ×4). Затем спокойно встаньте и через 15 с измерьте ЧСС стоя.',
+    unit: 'уд/мин',
+    steps: [
+      { type: 'rest', title: 'Этап 1: Покой в положении лёжа (5 минут)', instr: 'Полежите спокойно на спине 5 минут, не двигаясь.', duration: 300 },
+      { type: 'pulse', title: 'Этап 2: Подсчёт ЧСС лёжа (60 сек)', instr: 'Посчитайте пульс за 1 минуту (или воспользуйтесь кнопкой «15с ×4» в поле ввода).', duration: 60 },
+      { type: 'rest', title: 'Этап 3: Встать и выждать паузу (15 сек)', instr: 'Спокойно встаньте без резких движений и подождите 15 секунд для стабилизации давления.', duration: 15 },
+      { type: 'pulse', title: 'Этап 4: Подсчёт ЧСС стоя (60 сек)', instr: 'Посчитайте пульс стоя за 1 минуту и впишите в поле ЧСС стоя.', duration: 60 }
+    ],
+    inputs: [
+      { id: 'hrLie', label: 'ЧСС лёжа (уд/мин)', placeholder: '56', timer15x4: true },
+      { id: 'hrStand', label: 'ЧСС стоя (уд/мин)', placeholder: '68', timer15x4: true }
+    ],
+    calc: (v) => {
+      const diff = v.hrStand - v.hrLie;
+      const sign = diff > 0 ? '+' : '';
+      if (diff >= 0 && diff <= 12) return { num: diff, text: `${sign}${diff} уд/мин (${v.hrLie} → ${v.hrStand})`, status: 'good', badge: 'Норма (0…+12)', rec: 'Оптимальный вегетативный баланс. Организм полностью восстановился и готов к нагрузкам.' };
+      if (diff > 12 && diff <= 18) return { num: diff, text: `${sign}${diff} уд/мин (${v.hrLie} → ${v.hrStand})`, status: 'warn', badge: 'Умеренное утомление (+13…+18)', rec: 'Повышена симпатическая активность. Снизьте объём или интенсивность тренировки на 20–30%.' };
+      return { num: diff, text: `${sign}${diff} уд/мин (${v.hrLie} → ${v.hrStand})`, status: 'bad', badge: 'Перенапряжение (> +18 или < 0)', rec: 'Выраженное недовосстановление, обезвоживание или перетренированность. Замените тренировку на отдых.' };
+    }
+  },
+  {
+    id: 'clino',
+    cat: 'cardio',
+    name: '5. Клиностатическая проба',
+    short: 'Клиностатическая проба',
+    purpose: 'Оценка тонуса парасимпатического отдела (блуждающего нерва) и скорости торможения сердечного ритма при переходе в горизонтальное положение.',
+    desc: 'Постойте спокойно 3 минуты, измерьте ЧСС стоя за 1 мин, затем плавно лягте и через 15 секунд измерьте ЧСС лёжа.',
+    unit: 'уд/мин',
+    steps: [
+      { type: 'rest', title: 'Этап 1: Спокойная стойка (3 минуты)', instr: 'Постойте спокойно 3 минуты перед замером пульса.', duration: 180 },
+      { type: 'pulse', title: 'Этап 2: Подсчёт ЧСС стоя (60 сек)', instr: 'Посчитайте пульс стоя за 1 минуту.', duration: 60 },
+      { type: 'rest', title: 'Этап 3: Переход в положение лёжа (15 сек)', instr: 'Плавно лягте на спину и выждите 15 секунд.', duration: 15 },
+      { type: 'pulse', title: 'Этап 4: Подсчёт ЧСС лёжа (60 сек)', instr: 'Посчитайте пульс лёжа за 1 минуту.', duration: 60 }
+    ],
+    inputs: [
+      { id: 'hrStand', label: 'ЧСС стоя (уд/мин)', placeholder: '70', timer15x4: true },
+      { id: 'hrLie', label: 'ЧСС лёжа (уд/мин)', placeholder: '60', timer15x4: true }
+    ],
+    calc: (v) => {
+      const drop = v.hrStand - v.hrLie;
+      if (drop >= 4 && drop <= 12) return { num: drop, text: `Снижение на ${drop} уд/мин`, status: 'good', badge: 'Норма (4–12 уд/мин)', rec: 'Нормальная реактивность парасимпатической нервной системы.' };
+      if (drop > 12) return { num: drop, text: `Снижение на ${drop} уд/мин`, status: 'warn', badge: 'Повышенный тонус вагуса (> 12)', rec: 'Возможна склонность к брадикардии или ваготоническое утомление (характерно для видов на выносливость).' };
+      return { num: drop, text: `Снижение на ${drop} уд/мин`, status: 'warn', badge: 'Сниженная реакция (< 4)', rec: 'Слабое торможение ритма — признак остаточного симпатического напряжения.' };
+    }
+  },
+    {
+    id: 'nikitin',
+    cat: 'cardio',
+    name: '6. Индекс Никитина (восстановление после тренировки)',
+    short: 'Индекс Никитина',
+    purpose: 'Оперативный контроль соответствия тренировочной нагрузки текущим возможностям организма и скорости восстановления сердца через 10–15 минут после занятия.',
+    desc: 'Измерьте пульс в покое до начала тренировки (ЧСС 1). Через 10–15 минут отдыха после завершения основной части занятия измерьте пульс повторно (ЧСС 2). Формула: P = ЧСС 2 − ЧСС 1.',
+    unit: 'уд/мин',
+    steps: [
+      { type: 'pulse', title: 'Этап 1: Пульс до тренировки ЧСС 1 (60 сек)', instr: 'Измерьте пульс в покое перед началом тренировки за 1 минуту (или кнопкой «15с ×4»).', duration: 60 },
+      { type: 'rest', title: 'Этап 2: Отдых после основной части (10 мин)', instr: 'После завершения основной части занятия спокойно отдохните 10–15 минут (можно пропустить, если время уже прошло).', duration: 600 },
+      { type: 'pulse', title: 'Этап 3: Контрольный пульс ЧСС 2 (60 сек)', instr: 'Измерьте пульс через 10–15 минут восстановления и впишите в поле ЧСС 2.', duration: 60 }
+    ],
+     inputs: [
+   { id: 'hr1', label: 'ЧСС 1: пульс до тренировки (уд/мин)', placeholder: '62', timer15x4: true },
+   { id: 'hr2', label: 'ЧСС 2: через 10–15 мин отдыха (уд/мин)', placeholder: '82', timer15x4: true }
+ ],
+ calc: (v) => {
+   const prof = getProfile();
+   const p = v.hr2 - v.hr1;
+   const isTrained = prof.level === 'athlete';
+   const low = isTrained ? 18 : (prof.level === 'amateur' ? 14 : 10);
+   const high = isTrained ? 25 : (prof.level === 'amateur' ? 20 : 14);
+   const lvlName = isTrained ? 'спортсмена (норма 18–25)' : (prof.level === 'amateur' ? 'любителя (норма 14–20)' : 'начинающего (норма 10–14)');
+   const txt = `P = ${p} уд/мин (${v.hr1} → ${v.hr2} уд/мин)`;
+   if (p < 10) return { num: p, text: txt, status: 'warn', badge: 'Недостаточная нагрузка (< 10 уд/мин)', rec: 'Разница пульса ниже 10 уд/мин — тренировочный стимул был слабым, можно планово повышать интенсивность.' };
+   if (p >= low && p <= high) return { num: p, text: txt, status: 'good', badge: `Оптимальная нагрузка (${low}–${high} уд/мин)`, rec: `Нагрузка полностью соответствует уровню ${lvlName}. Восстановление идёт по плану.` };
+   if (p < low) return { num: p, text: txt, status: 'good', badge: `Быстрое восстановление (10–${low - 1} уд/мин)`, rec: 'Сердце быстро восстановилось или тренировка носила лёгкий восстановительный характер.' };
+   return { num: p, text: txt, status: 'bad', badge: `Чрезмерная нагрузка / недовосстановление (> ${high} уд/мин)`, rec: `Разница P превышает норму для ${lvlName}. Снизьте объём следующего занятия.` };
+ }
+      },
+  {
+    id: 'stange',
+    cat: 'resp',
+    name: '6. Проба Штанге (задержка на вдохе)',
+    short: 'Проба Штанге',
+    purpose: 'Утренний маркер готовности ЦНС и кардиореспираторной системы: снижение на 15–20% от вашей личной нормы сигнализирует о скрытом переутомлении.',
+    desc: 'Отдохните сидя 3 минуты. Сделайте глубокий вдох, полный выдох и снова вдох (85–90% от максимума). Зажмите нос и включите секундомер до первого спазма диафрагмы.',
+    unit: 'сек',
+    steps: [
+      { type: 'rest', title: 'Этап 1: Предварительный отдых сидя (3 мин)', instr: 'Посидите спокойно 3 минуты для выравнивания дыхания (можно пропустить, если уже в покое).', duration: 180 },
+      { type: 'hold', title: 'Этап 2: Задержка дыхания на вдохе', instr: 'Сделайте вдох (85–90%), зажмите нос и нажмите на окошко ниже. Нажмите повторно при первом спазме диафрагмы — время подставится автоматически.', duration: 0, targetInput: 'sec' }
+    ],
+       inputs: [
+      { id: 'sec', label: 'Время задержки на вдохе (сек)', placeholder: '62' }
+    ],
+    calc: (v) => {
+      const prof = getProfile();
+      const s = v.sec;
+      let adj = (prof.gender === 'f' ? -8 : 0) + (prof.level === 'athlete' ? 5 : (prof.level === 'beginner' ? -5 : 0)) - (prof.age > 40 ? Math.floor((prof.age - 40) / 5) * 2 : 0);
+      const gLim = Math.max(40, 58 + adj), nLim = Math.max(30, 44 + adj), wLim = Math.max(22, 34 + adj);
+      if (s >= gLim) return { num: s, text: `${s} сек (Отлично для вашего профиля)`, status: 'good', badge: `Отлично (≥ ${gLim} с)`, rec: 'Высокая устойчивость к гипоксии и гиперкапнии. Организм готов к интенсивным тренировкам.' };
+      if (s >= nLim) return { num: s, text: `${s} сек (Хорошо / Норма)`, status: 'good', badge: `Хорошо (${nLim}–${gLim - 1} с)`, rec: 'Хороший уровень кислородного обеспечения с учётом пола, возраста и уровня подготовки.' };
+      if (s >= wLim) return { num: s, text: `${s} сек (Удовлетворительно)`, status: 'warn', badge: `Средне (${wLim}–${nLim - 1} с)`, rec: 'Умеренная устойчивость к гипоксии. Если это на ≥15% ниже вашей нормы — снизьте нагрузку.' };
+      return { num: s, text: `${s} сек (Снижение)`, status: 'bad', badge: `Ниже нормы (< ${wLim} с)`, rec: 'Признак утомления ЦНС или недовосстановления. Рекомендуется лёгкая аэробная работа.' };
+    }
+
+  },
+  {
+    id: 'genchi',
+    cat: 'resp',
+    name: '7. Проба Генчи (задержка на выдохе)',
+    short: 'Проба Генчи',
+    purpose: 'Оценка устойчивости к выраженной гипоксии и способности терпеть кислородный долг на финишных отрезках (плавание, единоборства, циклический спорт).',
+    desc: 'Отдохните сидя 3 минуты. Сделайте спокойный вдох и спокойный полный выдох (без натуживания). Зажмите нос и включите секундомер.',
+    unit: 'сек',
+    steps: [
+      { type: 'rest', title: 'Этап 1: Предварительный отдых сидя (3 мин)', instr: 'Посидите спокойно 3 минуты перед пробой.', duration: 180 },
+      { type: 'hold', title: 'Этап 2: Задержка дыхания на выдохе', instr: 'После спокойного выдоха зажмите нос и запустите секундомер. Остановите при первом сокращении диафрагмы.', duration: 0, targetInput: 'sec' }
+    ],
+    inputs: [
+      { id: 'sec', label: 'Время задержки на выдохе (сек)', placeholder: '38' }
+    ],
+        calc: (v) => {
+      const prof = getProfile();
+      const s = v.sec;
+      let adj = (prof.gender === 'f' ? -5 : 0) + (prof.level === 'athlete' ? 4 : (prof.level === 'beginner' ? -4 : 0)) - (prof.age > 40 ? Math.floor((prof.age - 40) / 5) : 0);
+      const gLim = Math.max(26, 38 + adj), nLim = Math.max(20, 28 + adj);
+      if (s >= gLim) return { num: s, text: `${s} сек (Отлично для вашего профиля)`, status: 'good', badge: `Отлично (≥ ${gLim} с)`, rec: 'Высокая устойчивость ЦНС к дефициту кислорода и закислению.' };
+      if (s >= nLim) return { num: s, text: `${s} сек (Хорошо / Норма)`, status: 'good', badge: `Хорошо (${nLim}–${gLim - 1} с)`, rec: 'Нормальный уровень гипоксической устойчивости с учётом вашего профиля.' };
+      return { num: s, text: `${s} сек (Снижение)`, status: 'warn', badge: `Ниже нормы (< ${nLim} с)`, rec: 'Признак утомления или низкой толерантности к кислородному долгу — избегайте работы до отказа.' };
+    }
+  },
+  {
+    id: 'serkin',
+    cat: 'resp',
+    name: '8. Проба Серкина (трёхфазная)',
+    short: 'Проба Серкина',
+    purpose: 'Показывает переносимость гипоксии сразу после мышечной работы и скорость восстановления дыхания между раундами, заплывами или подходами.',
+    desc: 'Фаза 1: задержка на вдохе сидя. Затем 20 приседаний за 30 с. Фаза 2: сразу задержка на вдохе стоя. Отдых 1 мин сидя. Фаза 3: задержка на вдохе сидя.',
+    unit: '% восст.',
+    steps: [
+      { type: 'rest', title: 'Этап 1: Отдых перед пробой (3 мин)', instr: 'Посидите спокойно 3 минуты.', duration: 180 },
+      { type: 'hold', title: 'Этап 2: Фаза 1 — задержка в покое сидя', instr: 'Засеките задержку дыхания на вдохе сидя (результат запишется в Фазу 1).', duration: 0, targetInput: 'f1' },
+      { type: 'work', title: 'Этап 3: Нагрузка — 20 приседаний за 30 сек', instr: 'Выполните 20 глубоких приседаний под метроном 80 уд/мин.', duration: 30, bpm: 80, reps: 20, mode: 'squat' },
+      { type: 'hold', title: 'Этап 4: Фаза 2 — задержка сразу после приседаний', instr: 'Без паузы задержите дыхание на вдохе стоя (запишется в Фазу 2).', duration: 0, targetInput: 'f2' },
+      { type: 'rest', title: 'Этап 5: Отдых сидя (60 сек)', instr: 'Сядьте и спокойно отдохните 1 минуту.', duration: 60 },
+      { type: 'hold', title: 'Этап 6: Фаза 3 — повторная задержка сидя', instr: 'Засеките третью задержку дыхания на вдохе сидя (запишется в Фазу 3).', duration: 0, targetInput: 'f3' }
+    ],
+    inputs: [
+      { id: 'f1', label: 'Фаза 1: задержка в покое (сек)', placeholder: '60' },
+      { id: 'f2', label: 'Фаза 2: сразу после приседаний (сек)', placeholder: '32' },
+      { id: 'f3', label: 'Фаза 3: через 1 мин отдыха (сек)', placeholder: '56' }
+    ],
+    calc: (v) => {
+      const pct2 = Math.round((v.f2 / v.f1) * 100);
+      const pct3 = Math.round((v.f3 / v.f1) * 100);
+      const txt = `Ф2: ${pct2}% от покоя | Ф3: ${pct3}% восст.`;
+      if (pct2 >= 50 && pct3 >= 90) return { num: pct3, text: txt, status: 'good', badge: 'Отлично (1-й тип реакции)', rec: 'Буферные системы крови и дыхательный центр отлично справляются с нагрузкой и быстро ликвидируют кислородный долг.' };
+      if (pct2 >= 35 && pct3 >= 75) return { num: pct3, text: txt, status: 'warn', badge: 'Удовлетворительно (2-й тип)', rec: 'Средняя скорость восстановления дыхания. Используйте дыхание с удлинённым выдохом в паузах между подходами.' };
+      return { num: pct3, text: txt, status: 'bad', badge: 'Утомление / низкая устойчивость (3-й тип)', rec: 'Медленная ликвидация кислородного долга. Увеличьте паузы отдыха между интенсивными отрезками.' };
+    }
+  },
+  {
+    id: 'pwc170',
+    cat: 'cardio',
+    name: '9. Тест PWC170 (степ-вариант Карпмана)',
+    short: 'Тест PWC170',
+    purpose: 'Определение мощности физической работы (в кгм/мин и Вт/кг), при которой пульс достигает 170 уд/мин — золотой стандарт оценки аэробной мощности спортсмена.',
+    desc: 'Выполняются 2 нагрузки по 5 минут с отдыхом 3 минуты между ними: 1-я ступень в медленном темпе (пульс 110–130), 2-я ступень в более высоком темпе (пульс 150–165).',
+    unit: 'кгм/мин/кг',
+    steps: [
+      { type: 'work', title: 'Этап 1: Первая нагрузка на ступеньке (5 мин)', instr: 'Восхождение в умеренном темпе 5 минут (целевой пульс к концу — 110–130 уд/мин).', duration: 300, bpm: 80, reps: 100, mode: 'step' },
+      { type: 'pulse', title: 'Этап 2: Пульс f1 сразу после 1-й нагрузки (15 сек)', instr: 'Посчитайте пульс за 15 секунд и умножьте на 4 (или используйте кнопку «15с ×4»).', duration: 15 },
+      { type: 'rest', title: 'Этап 3: Отдых между нагрузками (3 минуты)', instr: 'Спокойно посидите 3 минуты перед второй ступенью.', duration: 180 },
+      { type: 'work', title: 'Этап 4: Вторая нагрузка на ступеньке (5 мин)', instr: 'Восхождение в повышенном темпе 5 минут (целевой пульс — 150–165 уд/мин).', duration: 300, bpm: 120, reps: 150, mode: 'step' },
+      { type: 'pulse', title: 'Этап 5: Пульс f2 сразу после 2-й нагрузки (15 сек)', instr: 'Посчитайте пульс за 15 секунд и умножьте на 4.', duration: 15 }
+    ],
+    inputs: [
+      { id: 'w', label: 'Масса тела спортсмена (кг)', placeholder: '75' },
+      { id: 'h', label: 'Высота ступеньки (м, напр. 0.40)', placeholder: '0.40', defVal: '0.40' },
+      { id: 'n1', label: 'Подъёмов в мин (1-я нагрузка)', placeholder: '18' },
+      { id: 'f1', label: 'ЧСС после 1-й нагрузки (уд/мин)', placeholder: '122', timer15x4: true },
+      { id: 'n2', label: 'Подъёмов в мин (2-я нагрузка)', placeholder: '28' },
+      { id: 'f2', label: 'ЧСС после 2-й нагрузки (уд/мин)', placeholder: '158', timer15x4: true }
+    ],
+    calc: (v) => {
+      const N1 = 1.3 * v.w * v.h * v.n1;
+      const N2 = 1.3 * v.w * v.h * v.n2;
+      const pwc = Math.round(N1 + (N2 - N1) * ((170 - v.f1) / (v.f2 - v.f1)));
+      const rel = +(pwc / v.w).toFixed(1);
+      const watts = Math.round(pwc / 6.12);
+      const txt = `${rel} кгм/мин/кг (${pwc} кгм/мин ≈ ${watts} Вт)`;
+        const prof = getProfile();
+   const highLim = prof.gender === 'f' ? 17 : 20;
+   const midLim = prof.gender === 'f' ? 13 : 15;
+   if (rel >= highLim) return { num: rel, text: txt, status: 'good', badge: `Высокая аэробная мощность (≥ ${highLim})`, rec: 'Уровень подготовленного спортсмена с учётом пола и возраста.' };
+   if (rel >= midLim) return { num: rel, text: txt, status: 'good', badge: `Хороший уровень (${midLim}–${highLim - 0.1})`, rec: 'Хорошая аэробная база. Продолжайте плановую работу.' };
+   return { num: rel, text: txt, status: 'warn', badge: `Базовый уровень (< ${midLim})`, rec: 'Рекомендуется развитие аэробной выносливости при ЧСС 130–145 уд/мин.' };
+    }
+  },
+  {
+    id: 'tapping',
+    cat: 'cns',
+    name: '10. Теппинг-тест (методика Е. П. Ильина)',
+    short: 'Теппинг-тест (ЦНС)',
+    purpose: 'Оценка силы нервных процессов и утомления ЦНС перед тренировкой (падение на 10–15% — признак переутомления нервной системы) и определение спринтерского или стайерского профиля.',
+    desc: 'В течение 30 секунд нажимайте на зелёную сенсорную область ниже с максимально возможной частотой одним пальцем. Отсчёт начнётся с первым касанием.',
+    unit: 'нажатий',
+    isTapping: true,
+    inputs: [
+      { id: 'taps', label: 'Всего нажатий за 30 с (заполнится автоматически)', placeholder: '185' }
+    ],
+    calc: (v) => {
+      const t = v.taps;
+      const drop = window.lastTapDrop !== undefined ? window.lastTapDrop : null;
+      const binsStr = window.lastTapBins ? ` [${window.lastTapBins.join(' → ')}]` : '';
+      if (drop !== null && drop <= 0 && t >= 185) {
+        return { num: t, text: `${t} нажатий${binsStr}`, status: 'good', badge: 'Сильный тип НС (ровная/выпуклая кривая)', rec: 'Высокая выносливость ЦНС: устойчивость к длительной монотонной работе и финишным ускорениям.' };
+      } else if (drop !== null && drop >= 15) {
+        return { num: t, text: `${t} нажатий${binsStr}`, status: 'warn', badge: `Истощаемый тип / утомление ЦНС (спад ${drop}%)`, rec: 'Быстрая утомляемость нервной системы (или текущее недовосстановление). Увеличьте паузы отдыха между подходами.' };
+      } else if (t >= 170) {
+        return { num: t, text: `${t} нажатий${binsStr}`, status: 'good', badge: 'Промежуточный тип (хорошая свежесть ЦНС)', rec: 'Сбалансированная работоспособность нервной системы. Организм готов к плановой тренировке.' };
+      } else {
+        return { num: t, text: `${t} нажатий${binsStr}`, status: 'warn', badge: 'Сниженный темп (< 170)', rec: 'Возможна заторможенность ЦНС или недосып. Избегайте сложных координационных и взрывных упражнений.' };
+      }
+    }
+  },
+  {
+    id: 'romberg',
+    cat: 'cns',
+    name: '11. Проба Ромберга (поза «Аист»)',
+    short: 'Проба Ромберга',
+    purpose: 'Индикатор нейромышечного утомления, качества восстановления после ударов/падений и устойчивости техники в сложных координационных видах.',
+    desc: 'Встаньте на одну ногу, стопу другой прижмите к колену опорной, руки вытяните вперёд, закройте глаза и включите секундомер до потери равновесия.',
+    unit: 'сек',
+     steps: [
+  { type: 'rest', title: 'Этап 1: Подготовка и принятие позы «Аист» (10 сек)', instr: 'Запустите таймер, встаньте на одну ногу, прижмите стопу другой к колену, вытяните руки вперёд и закройте глаза до звукового сигнала.', duration: 10, autoNext: true },
+   { type: 'hold', title: 'Этап 2: Удержание равновесия с закрытыми глазами', instr: 'Секундомер пошёл. Нажмите на окошко при потере равновесия или открывании глаз — время подставится в поле.', duration: 0, targetInput: 'sec' }
+ ],
+    inputs: [
+      { id: 'sec', label: 'Время удержания равновесия (сек)', placeholder: '32' }
+    ],
+    calc: (v) => {
+      const s = v.sec;
+      if (s >= 30) return { num: s, text: `${s} сек (Отлично)`, status: 'good', badge: 'Высокая устойчивость ЦНС (≥ 30 с)', rec: 'Отличная проприоцепция и координация. Нервно-мышечный аппарат свеж.' };
+      if (s >= 15) return { num: s, text: `${s} сек (Удовлетворительно)`, status: 'warn', badge: 'Средний уровень (15–29 с)', rec: 'Умеренное утомление или повышенная возбудимость ЦНС. Включите упражнения на баланс в разминку.' };
+      return { num: s, text: `${s} сек (Снижение)`, status: 'bad', badge: 'Утомление ЦНС (< 15 с)', rec: 'Выраженное нейромышечное утомление. Откажитесь от сложной координационной и акробатической работы сегодня.' };
+    }
+  },
+  {
+    id: 'reaction',
+    cat: 'cns',
+    name: '12. Зрительно-моторная реакция',
+    short: 'Скорость реакции',
+    purpose: 'Контроль свежести ЦНС в игровых видах, единоборствах и спринте. Замедление реакции на 20–30 мс утром говорит о недовосстановлении нервной системы.',
+    desc: 'Нажмите на панель ниже. Когда она станет красной — ждите. Как только загорится зелёным — коснитесь максимально быстро (серия из 5 попыток).',
+    unit: 'мс',
+    isReaction: true,
+    inputs: [
+      { id: 'ms', label: 'Среднее время реакции (мс, заполнится само)', placeholder: '225' }
+    ],
+    calc: (v) => {
+      const m = v.ms;
+      if (m <= 215) return { num: m, text: `${m} мс (Отлично)`, status: 'good', badge: 'Высокая скорость реакции (≤ 215 мс)', rec: 'Отличная подвижность корковых процессов и высокая боевая готовность ЦНС.' };
+      if (m <= 255) return { num: m, text: `${m} мс (Хорошо)`, status: 'good', badge: 'Спортивная норма (216–255 мс)', rec: 'Хорошая скорость сенсомоторного реагирования.' };
+      if (m <= 295) return { num: m, text: `${m} мс (Умеренное замедление)`, status: 'warn', badge: 'Утомление ЦНС (256–295 мс)', rec: 'Замедление реакции (недосып или накопившаяся усталость). Снизьте сложность технико-тактических задач.' };
+      return { num: m, text: `${m} мс (Выраженное торможение)`, status: 'bad', badge: 'Переутомление ЦНС (> 295 мс)', rec: 'Низкая скорость реакции — повышен риск ошибок и травм. Рекомендуется отдых.' };
+    }
+  }
+];
+const STORE_HIST = 'sport_tests_history_v1';
+const STORE_ENABLED = 'sport_tests_enabled_v1';
+const STORE_CUSTOM = 'sport_tests_custom_v1';
+const STORE_PROFILE = 'sport_tests_profile_v1';
+function getProfile() {
+  return {
+    gender: document.getElementById('profGender')?.value || 'm',
+    age: parseInt(document.getElementById('profAge')?.value, 10) || 25,
+    level: document.getElementById('profLevel')?.value || 'athlete'
+  };
+}
+function saveProfile() {
+  localStorage.setItem(STORE_PROFILE, JSON.stringify(getProfile()));
+  onTestChange();
+}
+function loadProfile() {
+  const p = JSON.parse(localStorage.getItem(STORE_PROFILE) || 'null');
+  if (!p) return;
+  if (document.getElementById('profGender')) document.getElementById('profGender').value = p.gender || 'm';
+  if (document.getElementById('profAge')) document.getElementById('profAge').value = p.age || 25;
+  if (document.getElementById('profLevel')) document.getElementById('profLevel').value = p.level || 'athlete';
+}
+
+let customTests = JSON.parse(localStorage.getItem(STORE_CUSTOM) || '[]');
+let enabledMap = JSON.parse(localStorage.getItem(STORE_ENABLED) || 'null');
+let dbFilter = 'all';
+
+function getAllTests() {
+  return [...BUILTIN_TESTS, ...customTests];
+}
+
+if (!enabledMap) {
+  enabledMap = {};
+  BUILTIN_TESTS.forEach(t => enabledMap[t.id] = true);
+  saveEnabled();
+} else {
+  BUILTIN_TESTS.forEach(t => { if (enabledMap[t.id] === undefined) enabledMap[t.id] = true; });
+  saveEnabled();
+}
+
+function saveEnabled() { localStorage.setItem(STORE_ENABLED, JSON.stringify(enabledMap)); }
+function saveCustom() { localStorage.setItem(STORE_CUSTOM, JSON.stringify(customTests)); }
+
+function switchTab(tab) {
+  ['measure', 'db', 'history'].forEach(id => {
+    document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab);
+    document.getElementById('nav-' + id).classList.toggle('active', id === tab);
+  });
+  if (tab === 'db') renderDbList();
+  if (tab === 'history') { renderHistory(); drawChart(); }
+}
+
+// Звуковой сигнал (Web Audio API) для метронома и смены этапов
+let audioCtx = null;
+function beep(freq = 880, dur = 0.08, vol = 0.25) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.value = vol;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+// --- ПОШАГОВЫЙ МАСТЕР ПРОТОКОЛА ---
+let wizSteps = [];
+let wizIdx = 0;
+let wizRunning = false;
+let wizTimer = null;
+let wizMetroTimer = null;
+let wizStartTs = 0;
+let wizElapsed = 0;
+let wizBeatCount = 0;
+
+function formatSec(sec) {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const rem = (s % 60).toFixed(1).padStart(4, '0');
+  return `${String(m).padStart(2, '0')}:${rem}`;
+}
+
+function initWizardForTest(t) {
+  stopWizardTimers();
+  wizSteps = t.steps || [];
+  wizIdx = 0;
+  wizElapsed = 0;
+  const box = document.getElementById('wizardBox');
+  if (!wizSteps.length) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  renderWizardStep();
+}
+
+function stopWizardTimers() {
+  wizRunning = false;
+  if (wizTimer) { clearInterval(wizTimer); wizTimer = null; }
+  if (wizMetroTimer) { clearInterval(wizMetroTimer); wizMetroTimer = null; }
+  const dot = document.getElementById('metroDot');
+  if (dot) dot.classList.remove('pulse');
+}
+
+function renderWizardStep() {
+  const step = wizSteps[wizIdx];
+  if (!step) return;
+  const box = document.getElementById('wizardBox');
+  box.className = 'wizard-card phase-' + step.type;
+
+  const bar = document.getElementById('wizStepsBar');
+  bar.innerHTML = wizSteps.map((_, i) => {
+    const cls = i < wizIdx ? 'done' : (i === wizIdx ? 'active' : '');
+    return `<div class="wiz-step-dot ${cls}"></div>`;
+  }).join('');
+
+  document.getElementById('wizStepTag').textContent = `ШАГ ${wizIdx + 1} ИЗ ${wizSteps.length}`;
+  const phaseNames = { rest: 'ОТДЫХ / ПАУЗА', pulse: 'ЗАМЕР ПУЛЬСА', work: 'НАГРУЗКА + МЕТРОНОМ', hold: 'ЗАДЕРЖКА / СЕКУНДОМЕР' };
+  document.getElementById('wizPhasePill').textContent = phaseNames[step.type] || 'ЭТАП';
+  document.getElementById('wizTitle').textContent = step.title;
+  document.getElementById('wizInstr').textContent = step.instr;
+
+  const rem = step.duration > 0 ? Math.max(0, step.duration - wizElapsed) : wizElapsed;
+  document.getElementById('wizTime').textContent = formatSec(rem);
+
+  if (step.bpm) {
+    const subDiv = step.mode === 'step' ? 4 : 2;
+    const doneReps = Math.min(step.reps, Math.floor(wizBeatCount / subDiv));
+    document.getElementById('wizSubText').textContent = `Метроном ${step.bpm} уд/мин • Повтор: ${doneReps} / ${step.reps}`;
+  } else if (step.duration > 0) {
+    document.getElementById('wizSubText').textContent = `Длительность этапа: ${step.duration} сек`;
+  } else {
+    document.getElementById('wizSubText').textContent = 'Прямой отсчёт времени (секундомер)';
+  }
+
+  document.getElementById('wizHint').textContent = wizRunning
+    ? 'Идёт отсчёт… Нажмите для паузы / остановки'
+    : 'Нажмите на окошко, чтобы запустить этап';
+  document.getElementById('btnNextStep').style.display = wizIdx < wizSteps.length - 1 ? 'inline-block' : 'none';
+}
+
+function toggleWizardTimer() {
+  const step = wizSteps[wizIdx];
+  if (!step) return;
+  if (navigator.vibrate) navigator.vibrate(25);
+
+  if (wizRunning) {
+    stopWizardTimers();
+    if (step.targetInput) {
+      const inp = document.getElementById('inp_' + step.targetInput);
+      if (inp) inp.value = wizElapsed.toFixed(1);
+    }
+    beep(520, 0.12);
+    renderWizardStep();
+    return;
+  }
+
+  if (step.duration > 0 && wizElapsed >= step.duration) wizElapsed = 0;
+  wizRunning = true;
+  wizStartTs = Date.now() - wizElapsed * 1000;
+  beep(880, 0.1);
+
+  if (step.bpm) {
+    wizBeatCount = 0;
+    const intervalMs = Math.round(60000 / step.bpm);
+    const subDiv = step.mode === 'step' ? 4 : 2;
+    wizMetroTimer = setInterval(() => {
+      wizBeatCount++;
+      const isAccent = (wizBeatCount % subDiv === 1);
+      beep(isAccent ? 1050 : 720, 0.05, isAccent ? 0.3 : 0.18);
+      const dot = document.getElementById('metroDot');
+      if (dot) {
+        dot.classList.add('pulse');
+        setTimeout(() => dot.classList.remove('pulse'), 90);
+      }
+      const doneReps = Math.min(step.reps, Math.floor(wizBeatCount / subDiv));
+      const phaseTxt = step.mode === 'step'
+        ? ['Раз (вверх)', 'Два (вверх)', 'Три (вниз)', 'Четыре (вниз)'][(wizBeatCount - 1) % 4]
+        : (wizBeatCount % 2 === 1 ? 'Вниз ↓' : 'Вверх ↑');
+      document.getElementById('wizSubText').textContent = `${phaseTxt} • Повтор: ${doneReps} / ${step.reps}`;
+    }, intervalMs);
+  }
+
+  wizTimer = setInterval(() => {
+    wizElapsed = (Date.now() - wizStartTs) / 1000;
+    if (step.duration > 0 && wizElapsed >= step.duration) {
+      wizElapsed = step.duration;
+      stopWizardTimers();
+      if (step.targetInput) {
+        const inp = document.getElementById('inp_' + step.targetInput);
+        if (inp) inp.value = Math.round(wizElapsed);
+      }
+      beep(1040, 0.15);
+      setTimeout(() => beep(1320, 0.2), 180);
+      if (navigator.vibrate) navigator.vibrate([80, 60, 120]);
+      renderWizardStep();
+      document.getElementById('wizHint').textContent = 'Этап завершён! Нажмите «Следующий шаг →»';
+      if (step.autoNext && wizIdx < wizSteps.length - 1) {
+  nextWizardStep();
+  toggleWizardTimer();
+}
+	  return;
+    }
+    const rem = step.duration > 0 ? Math.max(0, step.duration - wizElapsed) : wizElapsed;
+    document.getElementById('wizTime').textContent = formatSec(rem);
+  }, 50);
+
+  renderWizardStep();
+}
+
+function resetCurrentStep() {
+  stopWizardTimers();
+  wizElapsed = 0;
+  wizBeatCount = 0;
+  renderWizardStep();
+}
+
+function nextWizardStep() {
+  stopWizardTimers();
+  if (wizIdx < wizSteps.length - 1) {
+    wizIdx++;
+    wizElapsed = 0;
+    wizBeatCount = 0;
+    renderWizardStep();
+  }
+}
+
+function resetWizardAll() {
+  stopWizardTimers();
+  wizIdx = 0;
+  wizElapsed = 0;
+  wizBeatCount = 0;
+  renderWizardStep();
+}
+// --- МИНИ-ТАЙМЕР ПУЛЬСА В ПОЛЯХ ВВОДА ---
+let fieldTimer = null;
+function runFieldTimer(btn, sec, mult) {
+  if (fieldTimer) { clearInterval(fieldTimer); fieldTimer = null; }
+  let left = sec;
+  const orig = btn.dataset.orig || btn.textContent;
+  btn.dataset.orig = orig;
+  btn.classList.add('running');
+  btn.textContent = `${left} с...`;
+  beep(880, 0.08);
+  fieldTimer = setInterval(() => {
+    left--;
+    if (left <= 0) {
+      clearInterval(fieldTimer);
+      fieldTimer = null;
+      btn.classList.remove('running');
+      btn.textContent = orig;
+      beep(1200, 0.18);
+      if (navigator.vibrate) navigator.vibrate(100);
+      if (mult > 1) alert(`Время вышло! Умножьте насчитанный за ${sec} с пульс на ${mult} и впишите в поле.`);
+    } else {
+      btn.textContent = `${left} с...`;
+    }
+  }, 1000);
+}
+
+// --- ТЕППИНГ-ТЕСТ ---
+let tapTimer = null, tapActive = false, tapFinished = false, tapTimeLeft = 30.0, tapTotal = 0, tapBins = new Array(6).fill(0), tapStartTs = 0;
+
+function handleTap() {
+  if (tapFinished) return;
+  if (!tapActive) {
+    tapActive = true;
+    tapStartTs = Date.now();
+    tapTimer = setInterval(() => {
+      const el = (Date.now() - tapStartTs) / 1000;
+      tapTimeLeft = Math.max(0, 30 - el);
+      document.getElementById('tapTime').textContent = tapTimeLeft.toFixed(1) + ' с';
+      if (tapTimeLeft <= 0) finishTapping();
+    }, 50);
+  }
+  const el = (Date.now() - tapStartTs) / 1000;
+  const bin = Math.min(5, Math.floor(el / 5));
+  tapBins[bin]++;
+  tapTotal++;
+  document.getElementById('tapCount').textContent = tapTotal;
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+
+function finishTapping() {
+  clearInterval(tapTimer);
+  tapActive = false;
+  tapFinished = true;
+  const pad = document.getElementById('tapPad');
+  pad.classList.add('finished');
+  pad.textContent = `ТЕСТ ЗАВЕРШЁН: ${tapTotal} нажатий`;
+  window.lastTapBins = [...tapBins];
+  const first = tapBins[0] || 1;
+  const last = tapBins[5] || 0;
+  window.lastTapDrop = Math.round(((first - last) / first) * 100);
+  const inp = document.getElementById('inp_taps');
+  if (inp) inp.value = tapTotal;
+  beep(1100, 0.18);
+}
+
+function resetTapping() {
+  if (tapTimer) clearInterval(tapTimer);
+  tapActive = false; tapFinished = false; tapTimeLeft = 30.0; tapTotal = 0; tapBins = new Array(6).fill(0);
+  document.getElementById('tapTime').textContent = '30.0 с';
+  document.getElementById('tapCount').textContent = '0';
+  const pad = document.getElementById('tapPad');
+  pad.classList.remove('finished');
+  pad.textContent = 'НАЖМИТЕ ДЛЯ СТАРТА (30 СЕК)';
+}
+
+// --- ТЕСТ РЕАКЦИИ ---
+let reactState = 'idle', reactWaitTimer = null, reactGoTs = 0, reactResults = [];
+
+function handleReact() {
+  const pad = document.getElementById('reactPad');
+  if (reactState === 'idle') {
+    if (reactResults.length >= 5) resetReact();
+    reactState = 'wait';
+    pad.className = 'react-pad wait';
+    pad.textContent = 'ЖДИТЕ ЗЕЛЁНОГО СИГНАЛА...';
+    const delay = 1500 + Math.random() * 2500;
+    reactWaitTimer = setTimeout(() => {
+      reactState = 'go';
+      reactGoTs = performance.now();
+      pad.className = 'react-pad go';
+      pad.textContent = 'ЖМИТЕ СЕЙЧАС!';
+    }, delay);
+  } else if (reactState === 'wait') {
+    clearTimeout(reactWaitTimer);
+    reactState = 'idle';
+    pad.className = 'react-pad';
+    pad.textContent = 'ФАЛЬСТАРТ! Нажмите, чтобы повторить попытку';
+    beep(300, 0.15);
+  } else if (reactState === 'go') {
+    const ms = Math.round(performance.now() - reactGoTs);
+    reactResults.push(ms);
+    reactState = 'idle';
+    const avg = Math.round(reactResults.reduce((a, b) => a + b, 0) / reactResults.length);
+    document.getElementById('reactStep').textContent = `${reactResults.length} / 5`;
+    document.getElementById('reactAvg').textContent = `${avg} мс`;
+    document.getElementById('reactHist').textContent = 'Попытки: ' + reactResults.map(x => x + ' мс').join(', ');
+    pad.className = 'react-pad';
+    if (reactResults.length < 5) {
+      pad.textContent = `Результат: ${ms} мс. Нажмите для следующей попытки`;
+    } else {
+      pad.textContent = `СЕРИЯ ЗАВЕРШЕНА! Среднее: ${avg} мс`;
+      const inp = document.getElementById('inp_ms');
+      if (inp) inp.value = avg;
+    }
+  }
+}
+
+function resetReact() {
+  clearTimeout(reactWaitTimer);
+  reactState = 'idle'; reactResults = [];
+  document.getElementById('reactStep').textContent = '0 / 5';
+  document.getElementById('reactAvg').textContent = '— мс';
+  document.getElementById('reactHist').textContent = 'Попытки: —';
+  const pad = document.getElementById('reactPad');
+  pad.className = 'react-pad';
+  pad.textContent = 'НАЖМИТЕ ДЛЯ СТАРТА ПОПЫТКИ';
+}
+
+// --- ВЫБОР ПРОБЫ И ПОЛЯ ---
+function populateSelects() {
+  const all = getAllTests();
+  const active = all.filter(t => enabledMap[t.id] !== false);
+  const listToUse = active.length ? active : all;
+  document.getElementById('active-count').textContent = active.length;
+
+  const groups = [
+    { key: 'cardio', label: '❤️ СЕРДЕЧНО-СОСУДИСТАЯ СИСТЕМА', bg: '#fef2f2', color: '#b91c1c' },
+    { key: 'resp', label: '💨 ДЫХАТЕЛЬНАЯ СИСТЕМА', bg: '#f0f9ff', color: '#0369a1' },
+    { key: 'cns', label: '🧠 НЕРВНАЯ СИСТЕМА И КООРДИНАЦИЯ', bg: '#f5f3ff', color: '#6d28d9' }
+  ];
+
+  const renderGrouped = (arr, useFull) => groups.map(g => {
+    const items = arr.filter(t => t.cat === g.key);
+    if (!items.length) return '';
+    const opts = items.map(t => `<option value="${t.id}" style="background:${g.bg}; color:${g.color}; font-weight:600;">${useFull ? t.name : (t.short || t.name)}</option>`).join('');
+    return `<optgroup label="${g.label}" style="background:${g.bg}; color:${g.color}; font-weight:800;">${opts}</optgroup>`;
+  }).join('');
+
+  const sel = document.getElementById('testSelect');
+  const prev = sel.value;
+  sel.innerHTML = renderGrouped(listToUse, true);
+  if (listToUse.some(t => t.id === prev)) sel.value = prev;
+
+  const cSel = document.getElementById('chartTestSelect');
+  const cPrev = cSel.value;
+  cSel.innerHTML = renderGrouped(all, false);
+  if (all.some(t => t.id === cPrev)) cSel.value = cPrev;
+
+  onTestChange();
+}
+
+function onTestChange() {
+  const id = document.getElementById('testSelect').value;
+  const t = getAllTests().find(x => x.id === id);
+  if (!t) return;
+
+  document.getElementById('sportPurpose').innerHTML = `<strong>Зачем в спорте</strong>${t.purpose || 'Контроль функциональной готовности и восстановления спортсмена.'}`;
+  document.getElementById('testDesc').textContent = t.desc;
+    if (t.id === 'harvard') {
+    const prof = getProfile();
+    const hCm = prof.gender === 'f' ? '43 см' : '50 см';
+    const gTxt = prof.gender === 'f' ? 'женщин' : 'мужчин';
+    document.getElementById('testDesc').innerHTML = `<strong>Высота ступеньки для вашего профиля (${gTxt}): <span style="color:var(--primary); font-size:1.05em;">${hCm}</span>.</strong><br>${t.desc}`;
+  }
+
+  document.getElementById('tappingArea').classList.toggle('hidden', !t.isTapping);
+  document.getElementById('reactionArea').classList.toggle('hidden', !t.isReaction);
+  if (t.isTapping) resetTapping();
+  if (t.isReaction) resetReact();
+  if (!t.isTapping && !t.isReaction) {
+        if (t.id === 'harvard' && t.steps && t.steps[0]) {
+      const hCm = getProfile().gender === 'f' ? '43 см' : '50 см';
+      t.steps[0].instr = `Высота ступеньки: ${hCm}. Поднимайтесь на ступень на 4 счёта («раз-два-три-четыре») под метроном 120 уд/мин в течение 300 секунд.`;
+    }
+	initWizardForTest(t);
+  } else {
+    stopWizardTimers();
+    document.getElementById('wizardBox').classList.add('hidden');
+  }
+
+  const cont = document.getElementById('inputsContainer');
+  cont.innerHTML = (t.inputs || []).map(inp => {
+    let extraBtn = '';
+    if (inp.timerSec) {
+      extraBtn = `<button type="button" class="btn-mini" onclick="runFieldTimer(this, ${inp.timerSec}, 1)">⏱ ${inp.timerSec}с</button>`;
+    } else if (inp.timer15x4) {
+      extraBtn = `<button type="button" class="btn-mini" onclick="runFieldTimer(this, 15, 4)">⏱ 15с ×4</button>`;
+    }
+    return `
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="inp_${inp.id}">${inp.label}</label>
+        <div class="pulse-row">
+          <input type="number" step="any" id="inp_${inp.id}" placeholder="${inp.placeholder || ''}" value="${inp.defVal || ''}">
+          ${extraBtn}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// --- РАСЧЁТ И СОХРАНЕНИЕ ---
+function calculateAndSave() {
+  const id = document.getElementById('testSelect').value;
+  const t = getAllTests().find(x => x.id === id);
+  if (!t) return;
+
+  const vals = {};
+  for (const inp of (t.inputs || [])) {
+    const raw = document.getElementById('inp_' + inp.id).value.replace(',', '.');
+    const num = parseFloat(raw);
+    if (isNaN(num)) {
+      alert(`Заполните поле: «${inp.label}»`);
+      return;
+    }
+    vals[inp.id] = num;
+  }
+
+  const res = t.calc ? t.calc(vals) : {
+    num: vals.val,
+    text: `${vals.val} ${t.unit || ''}`,
+    status: 'good',
+    badge: 'Записано в дневник',
+    rec: 'Сравнивайте показатель с вашей индивидуальной нормой в динамике.'
+  };
+
+  const sec = document.getElementById('resultSection');
+  sec.classList.remove('hidden');
+  const badgeCls = res.status === 'good' ? 'badge-good' : (res.status === 'warn' ? 'badge-warn' : 'badge-bad');
+  document.getElementById('resultBox').innerHTML = `
+    <div class="result-val">${res.text}</div>
+    <span class="badge ${badgeCls}">${res.badge}</span>
+    <div class="rec-text">${res.rec}</div>
+  `;
+
+  const hist = JSON.parse(localStorage.getItem(STORE_HIST) || '[]');
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('ru-RU') + ' ' + now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  hist.unshift({ date: dateStr, testId: t.id, testName: t.short || t.name, num: res.num, text: res.text, badge: res.badge });
+  localStorage.setItem(STORE_HIST, JSON.stringify(hist));
+  document.getElementById('hist-count').textContent = hist.length;
+  sec.scrollIntoView({ behavior: 'smooth' });
+}
+
+// --- БАЗА ТЕСТОВ ---
+function setDbFilter(cat) { dbFilter = cat; renderDbList(); }
+function toggleCustomForm() { document.getElementById('customFormBox').classList.toggle('hidden'); }
+
+function addCustomTest() {
+  const name = document.getElementById('custName').value.trim();
+  if (!name) { alert('Введите название пробы'); return; }
+  const cat = document.getElementById('custCat').value;
+  const unit = document.getElementById('custUnit').value.trim() || 'ед.';
+  const purpose = document.getElementById('custPurpose').value.trim() || 'Индивидуальный контроль спортсмена.';
+  const desc = document.getElementById('custDesc').value.trim() || 'Выполните пробу по стандартной методике и запишите результат.';
+  const id = 'cust_' + Date.now();
+  customTests.push({
+    id, cat, name, short: name, purpose, desc, unit,
+    steps: [{ type: 'hold', title: name, instr: desc, duration: 0, targetInput: 'val' }],
+    inputs: [{ id: 'val', label: `Результат (${unit})`, placeholder: '0' }]
+  });
+  enabledMap[id] = true;
+  saveCustom(); saveEnabled();
+  document.getElementById('custName').value = '';
+  toggleCustomForm();
+  renderDbList();
+  populateSelects();
+}
+
+function toggleAllTests(state) {
+  getAllTests().forEach(t => enabledMap[t.id] = state);
+  saveEnabled();
+  renderDbList();
+  populateSelects();
+}
+
+function renderDbList() {
+  const q = (document.getElementById('dbSearch').value || '').toLowerCase();
+  const cats = {
+    cardio: { title: '❤️ СЕРДЕЧНО-СОСУДИСТАЯ СИСТЕМА', color: '#b91c1c', bg: '#fef2f2', border: '#fecaca' },
+    resp:   { title: '💨 ДЫХАТЕЛЬНАЯ СИСТЕМА', color: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' },
+    cns:    { title: '🧠 НЕРВНАЯ СИСТЕМА И КООРДИНАЦИЯ', color: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe' }
+  };
+  const cont = document.getElementById('dbListContainer');
+  let html = '';
+
+  Object.keys(cats).forEach(catKey => {
+    if (dbFilter !== 'all' && dbFilter !== catKey) return;
+    const c = cats[catKey];
+    const items = getAllTests().filter(t => t.cat === catKey && (t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)));
+    if (!items.length) return;
+    html += `<div class="db-cat-title" style="color:${c.color}; background:${c.bg}; border:1px solid ${c.border}; padding:7px 12px; border-radius:8px;">${c.title}</div>`;
+    items.forEach(t => {
+      const checked = enabledMap[t.id] !== false ? 'checked' : '';
+      html += `
+        <div class="db-item" style="border-left:4px solid ${c.color}; background:${c.bg}; border-color:${c.border};">
+          <div>
+            <div class="db-item-title" style="color:${c.color};">${t.name}</div>
+            <div class="db-item-desc">${t.purpose || t.desc}</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${checked} onchange="enabledMap['${t.id}']=this.checked; saveEnabled(); populateSelects();">
+            <span class="slider"></span>
+          </label>
+        </div>`;
+    });
+  });
+  cont.innerHTML = html || '<p style="color:var(--muted);">Ничего не найдено.</p>';
+}
+
+// --- ДНЕВНИК, ГРАФИК И CSV ---
+function renderHistory() {
+  const hist = JSON.parse(localStorage.getItem(STORE_HIST) || '[]');
+  document.getElementById('hist-count').textContent = hist.length;
+  const tbody = document.getElementById('historyBody');
+  tbody.innerHTML = hist.length ? hist.map(r => `
+    <tr>
+      <td>${r.date}</td>
+      <td><strong>${r.testName}</strong></td>
+      <td>${r.text}</td>
+      <td>${r.badge}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">Записей пока нет</td></tr>';
+}
+
+function drawChart() {
+  const canvas = document.getElementById('trendChart');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const testId = document.getElementById('chartTestSelect').value;
+  const hist = JSON.parse(localStorage.getItem(STORE_HIST) || '[]').filter(r => r.testId === testId).reverse();
+
+  if (hist.length < 2) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Для графика нужно минимум 2 измерения по выбранной пробе', W / 2, H / 2);
+    return;
+  }
+
+  const vals = hist.map(r => r.num);
+  const minV = Math.min(...vals), maxV = Math.max(...vals);
+  const pad = 32;
+  const range = (maxV - minV) || 1;
+
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad, pad); ctx.lineTo(pad, H - pad); ctx.lineTo(W - pad, H - pad);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  hist.forEach((pt, i) => {
+    const x = pad + (i / (hist.length - 1)) * (W - pad * 2);
+    const y = H - pad - ((pt.num - minV) / range) * (H - pad * 2);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  hist.forEach((pt, i) => {
+    const x = pad + (i / (hist.length - 1)) * (W - pad * 2);
+    const y = H - pad - ((pt.num - minV) / range) * (H - pad * 2);
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(pt.num, x, y - 8);
+  });
+}
+
+function exportCSV() {
+  const hist = JSON.parse(localStorage.getItem(STORE_HIST) || '[]');
+  if (!hist.length) { alert('Дневник пуст'); return; }
+  const rows = [['Дата', 'Проба', 'Значение', 'Результат', 'Оценка']];
+  hist.forEach(r => rows.push([r.date, r.testName, r.num, `"${r.text}"`, `"${r.badge}"`]));
+  const csv = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sport_tests_diary.csv';
+  a.click();
+}
+
+function clearHistory() {
+  if (confirm('Очистить весь дневник измерений?')) {
+    localStorage.removeItem(STORE_HIST);
+    renderHistory();
+    drawChart();
+  }
+}
+
+// Инициализация
+populateSelects();
+renderHistory();
+</script>
+</body>
+</html>
